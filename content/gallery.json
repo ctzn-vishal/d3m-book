@@ -245,6 +245,7 @@
     "zillow-2-geography-ladder": { "type": "Teaching", "topic": "Business & Markets", "publishedAt": "2026-11-19", "tags": ["Decomposition", "Geospatial analysis", "Census / ACS", "Panel data"] },
     "zillow-3-states-and-metros": { "type": "Teaching", "topic": "Business & Markets", "publishedAt": "2026-11-19", "tags": ["Trend analysis", "Inequality analysis", "Time series", "Scatter plot", "Prices"] },
     "zillow-4-new-york-metro-to-zips": { "type": "Teaching", "topic": "Business & Markets", "publishedAt": "2026-11-19", "tags": ["Geospatial analysis", "Choropleth", "Time series", "Prices"] },
-    "zillow-5-nyc-neighborhoods": { "type": "Teaching", "topic": "Business & Markets", "publishedAt": "2026-11-19", "tags": ["Geospatial analysis", "Choropleth", "Scatter plot", "Small multiples"] }
+    "zillow-5-nyc-neighborhoods": { "type": "Teaching", "topic": "Business & Markets", "publishedAt": "2026-11-19", "tags": ["Geospatial analysis", "Choropleth", "Scatter plot", "Small multiples"] },
+    "event-studies": { "type": "Teaching", "topic": "Business & Markets", "publishedAt": "2026-11-29", "tags": ["Shock analysis", "Causal inference", "Time series", "Small multiples", "Prices"] }
   }
 }
