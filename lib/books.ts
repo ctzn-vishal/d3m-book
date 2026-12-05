@@ -124,9 +124,8 @@ export const BOOKS: ShelfBook[] = [
     description:
       "Fourteen case studies run in DuckDB 2.0 on public records, from 17 years of New York taxi trips to Amazon ratings, SEC filings and Iowa's liquor invoices. Each separates a change in the world from a change in the records.",
     credit: 'with Uma Huggins',
-    // Its own Vercel project with no basePath, so not mounted under vishalsingh.org.
-    href: 'https://duckdb-casebook.vercel.app/',
-    host: 'duckdb-casebook.vercel.app',
+    href: '/duckdb',
+    host: 'vishalsingh.org/duckdb',
     newTab: true,
     thumbnail: '/books/duckdb-casebook.jpg',
     inProgress: true,

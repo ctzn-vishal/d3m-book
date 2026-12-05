@@ -19,6 +19,7 @@ const BOOK_ZONES: Record<string, string> = {
   '/south-asians': 'https://south-asians-in-america.vercel.app',
   '/religion': 'https://religion-book.vercel.app', // religion-book (basePath in content/book.json)
   '/chinese-korean': 'https://chinese-korean-americans.vercel.app', // chinese-korean-americans (basePath in content/book.json)
+  '/duckdb': 'https://duckdb-casebook.vercel.app', // ctzn-pub/duckdb-casebook (basePath from NEXT_PUBLIC_BASE_PATH)
   // Gallery apps (registry id → repo).
   '/ai-frontier': 'https://v0-interactive-table-lac.vercel.app', // ai-models → ai_table
   '/fal': 'https://fal-case-studies.vercel.app', // fal-case-studies
