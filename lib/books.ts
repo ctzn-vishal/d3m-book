@@ -131,6 +131,20 @@ export const BOOKS: ShelfBook[] = [
     inProgress: true,
   },
   {
+    id: 'religion-life-outcomes',
+    kind: 'Book',
+    title: 'Religion and Life Outcomes',
+    subtitle: 'What the surveys show, re-estimated with public data',
+    description:
+      'Among US adults in the General Social Survey, 1973 to 2024, 41.5% of weekly attenders and 24.0% of those who never attend said they were very happy. Twenty-four chapters examine gaps like this.',
+    credit: 'with Adam Duhachek',
+    href: '/religion',
+    host: 'vishalsingh.org/religion',
+    newTab: true,
+    thumbnail: '/books/religion-life-outcomes.jpg',
+    inProgress: true,
+  },
+  {
     id: 'zillow-housing-data',
     kind: 'Book',
     title: 'Zillow Housing Data',
