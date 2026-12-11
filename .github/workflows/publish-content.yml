@@ -65,6 +65,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:thumbnails
+      # inject-chrome rewrites live bucket files with applyChrome. A fixed seed
+      # keeps this gate deterministic; the Tests workflow draws new inputs.
+      - run: pnpm test:chrome
+      - run: pnpm test:oracles
+        env:
+          ORACLE_SEED: '20261208'
 
       # Load secrets into the job env, stripping stray CR/LF/whitespace that a
       # copy-paste can smuggle in (a trailing newline inside TIGRIS_CLIENT_ID

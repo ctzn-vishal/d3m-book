@@ -13,6 +13,7 @@
     "fetch-amazon": "node scripts/fetch-amazon-aggregates.mjs",
     "fetch-amazon-phase2": "node scripts/fetch-amazon-phase2.mjs",
     "test:chrome": "node scripts/chrome-blocks.test.mjs",
+    "test:oracles": "vitest run",
     "test:thumbnails": "node --test scripts/thumbnails.test.mjs",
     "verify-thumbnails": "node --env-file=.env.local scripts/gen-thumbnails.mjs --check",
     "test:content-urls": "node --import tsx --test scripts/content-urls.test.mjs scripts/content-response.test.ts",
@@ -78,6 +79,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.105.0",
+    "@tanstack/oracles": "^0.0.4",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22",
     "@types/react": "^19",
@@ -89,13 +91,15 @@
     "drizzle-orm": "^0.45.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.0",
+    "fast-check": "^4.11.0",
     "playwright": "^1.61.0",
     "postcss": "^8.4.49",
     "sharp": "^0.35.2",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.22.4",
     "typescript": "^7.0.2",
-    "us-atlas": "^3.0.1"
+    "us-atlas": "^3.0.1",
+    "vitest": "^4.1.0"
   },
   "packageManager": "pnpm@9.0.0"
 }

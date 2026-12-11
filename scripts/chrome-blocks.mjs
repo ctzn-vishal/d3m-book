@@ -9,6 +9,7 @@
 // unchanged registry inputs — the caller PUTs only when bytes differ, so a
 // violation here would rewrite every bucket file on every run.
 
+import { load } from 'cheerio';
 import { publicUrl } from '../lib/content-urls.mjs';
 import { applyFrontMatter } from './front-matter.mjs';
 
@@ -45,14 +46,30 @@ export function ogBlock(m) {
 }
 // A previously injected block is a contiguous run of marker-tagged tags —
 // replace the run IN PLACE (position-stable, so re-runs are byte-identical);
-// only a first-time injection inserts at head-start.
-const OG_RUN_RE = /(?:\n?<(?:meta|link)\b[^>]*\bdata-vs-og\b[^>]*>)+/;
+// only a first-time injection inserts at head-start. Attribute values are
+// read whole: the front-matter pass writes `&gt;` back as a bare `>` inside
+// quotes, where `[^>]*` would stop short of the marker. Both writers quote
+// with `"` only, so a `'` in a file's own unquoted value stays a plain
+// character and cannot open a string that runs across tags.
+const ATTRS = String.raw`(?:"[^"]*"|[^">])*`;
+const OG_RUN_RE = new RegExp(String.raw`(?:\n?<(?:meta|link)\b${ATTRS}\bdata-vs-og\b${ATTRS}>)+`);
 export function upsertOg(html, m) {
   const block = ogBlock(m);
-  if (OG_RUN_RE.test(html)) return html.replace(OG_RUN_RE, block);
-  if (!/<head[^>]*>/i.test(html)) return html;
-  return html.replace(/(<head[^>]*>)/i, `$1${block}`);
+  return OG_RUN_RE.test(html) ? html.replace(OG_RUN_RE, () => block) : intoHead(html, block);
 }
+
+// Head-start, matched as a tag (`<head` alone also matches `<header`). A file
+// with no <head> gets one where the parser would imply it, so the first pass
+// writes the tags where every later pass finds them. Blocks are spliced in by
+// function, never as a replacement string: registry text such as "$18,000"
+// would otherwise be read as `$1` and the match.
+const HEAD_RE = /<head(?=[\s/>])[^>]*>/i;
+// Past any comments and the doctype: a tag ahead of the doctype puts the page
+// in quirks mode.
+const TOP_RE = /^(?:\s*<!--[\s\S]*?-->)*(?:\s*<!doctype[^>]*>)?(?:\s*<!--[\s\S]*?-->)*(?:\s*<html\b[^>]*>)?/i;
+const intoHead = (html, block) => HEAD_RE.test(html)
+  ? html.replace(HEAD_RE, tag => tag + block)
+  : html.replace(TOP_RE, top => `${top}<head>${block}\n</head>`);
 
 // ── Article JSON-LD (articles only, upserted) ──
 // Timestamps are the registry's 'YYYY-MM-DD HH:MM:SS' (UTC) → ISO 8601.
@@ -85,9 +102,7 @@ export function ldBlock(m) {
 const LD_RE = /\n?<script type="application\/ld\+json"[^>]*\bdata-vs-ld\b[^>]*>[\s\S]*?<\/script>/;
 export function upsertLd(html, m) {
   const block = ldBlock(m);
-  if (LD_RE.test(html)) return html.replace(LD_RE, block);
-  if (!/<head[^>]*>/i.test(html)) return html;
-  return html.replace(/(<head[^>]*>)/i, `$1${block}`);
+  return LD_RE.test(html) ? html.replace(LD_RE, () => block) : intoHead(html, block);
 }
 
 // ── Related-stories footer (articles only, upserted) ──
@@ -130,7 +145,7 @@ ${lis}
 const REL_RE = /\n?<aside data-vs-related[\s\S]*?<\/aside>/;
 export function upsertRelated(html, picks) {
   const block = relatedBlock(picks);
-  if (REL_RE.test(html)) return html.replace(REL_RE, '\n' + block);
+  if (REL_RE.test(html)) return html.replace(REL_RE, () => '\n' + block);
   const i = html.lastIndexOf('</body>');
   return i === -1 ? `${html}\n${block}` : `${html.slice(0, i)}\n${block}\n${html.slice(i)}`;
 }
@@ -151,7 +166,7 @@ export function upsertRelated(html, picks) {
  * excluding them would break the chain at the first one.
  */
 export function seriesFor(item, siblings, collections) {
-  if (!item?.collection) return null;
+  if (!item.collection) return null;
   const collection = (collections ?? []).find(c => c.slug === item.collection);
   if (!collection) return null;
 
@@ -211,7 +226,7 @@ ${nav ? `<div style="display:flex;flex-wrap:wrap;gap:12px">\n${nav}\n</div>` : '
 const SER_RE = /\n?<aside data-vs-series[\s\S]*?<\/aside>/;
 export function upsertSeries(html, ctx) {
   const block = seriesBlock(ctx);
-  if (SER_RE.test(html)) return html.replace(SER_RE, '\n' + block);
+  if (SER_RE.test(html)) return html.replace(SER_RE, () => '\n' + block);
   // Sit ABOVE the related-stories footer when there is one: "what's next in
   // this series" beats "what else is vaguely similar". Anchoring on the related
   // block also keeps the position stable across re-runs.
@@ -221,8 +236,39 @@ export function upsertSeries(html, ctx) {
   return i === -1 ? `${html}\n${block}` : `${html.slice(0, i)}\n${block}\n${html.slice(i)}`;
 }
 
+// Body-start, matched as a tag (`<body` alone also matches `<body-copy>`). A
+// file with no <body> tag (a minifier drops it) gets the block where the
+// parser starts the body: after the doctype and any leading head content.
+// Prepending it would put a tag ahead of the doctype and the page in quirks
+// mode.
+const BODY_RE = new RegExp(String.raw`<body(?=[\s/>])${ATTRS}>`, 'i');
+const HEAD_CONTENT_RE = new RegExp(String.raw`^(?:\s|<!--[\s\S]*?-->|<!doctype${ATTRS}>|<\/?(?:html|head)(?=[\s/>])${ATTRS}>|<(?:meta|link|base)(?=[\s/>])${ATTRS}>|<(title|style|script|noscript|template)(?=[\s/>])${ATTRS}>[\s\S]*?<\/\1\s*>)*`, 'i');
+const intoBody = (html, block) => BODY_RE.test(html)
+  ? html.replace(BODY_RE, tag => tag + block)
+  : html.replace(HEAD_CONTENT_RE, top => top + block);
+
 // articles/ and studios/ are read; apps/ are used.
 const READABLE = /^(articles|studios)\//;
+
+// Each concern's block, as the elements its marker tags.
+const CONCERNS = { pill: `[${MARKER}]`, og: `[${OGM}]`, ld: `script[${LDM}]`, rel: `aside[${RELM}]`, series: `aside[${SERM}]`, fm: `[${FMM}]` };
+
+/**
+ * Which concerns' blocks differ between `before` and `after`. Each block is
+ * compared as the parser serialises it: the upserts regenerate blocks with
+ * bare boolean markers that the front-matter pass then writes back as
+ * data-vs-og="", so comparing the intermediate strings would report a change
+ * on every pass over a page with front matter.
+ * @returns {{ pill: boolean, og: boolean, ld: boolean, rel: boolean, series: boolean, fm: boolean }}
+ */
+function changedConcerns(before, after) {
+  const blocks = html => {
+    const $ = load(html);
+    return Object.values(CONCERNS).map(sel => $(sel).toArray().map(el => $.html(el)).join(''));
+  };
+  const [was, now] = before === after ? [[], []] : [blocks(before), blocks(after)];
+  return Object.fromEntries(Object.keys(CONCERNS).map((c, i) => [c, was[i] !== now[i]]));
+}
 
 /**
  * Apply every applicable concern to one file. `meta` is the registry snapshot
@@ -232,35 +278,19 @@ const READABLE = /^(articles|studios)\//;
  * Returns the transformed HTML plus which concerns changed it.
  */
 export function applyChrome(html, { key, meta, candidates, siblings = [], collections = [] }) {
-  const did = { pill: false, og: false, ld: false, rel: false, series: false, fm: false };
   let out = html;
 
-  if (!out.includes(MARKER)) {
-    out = /<body[^>]*>/i.test(out) ? out.replace(/(<body[^>]*>)/i, `$1${SNIPPET}`) : SNIPPET + out;
-    did.pill = true;
-  }
+  if (!out.includes(MARKER)) out = intoBody(out, SNIPPET);
 
-  if (meta) {
-    const next = upsertOg(out, meta);
-    if (next !== out) { did.og = true; out = next; }
-  }
+  if (meta) out = upsertOg(out, meta);
 
   if (key.startsWith('articles/') && meta) {
-    const withLd = upsertLd(out, meta);
-    if (withLd !== out) { did.ld = true; out = withLd; }
-
+    out = upsertLd(out, meta);
     const picks = relatedFor(meta, candidates);
-    if (picks.length) {
-      const withRel = upsertRelated(out, picks);
-      if (withRel !== out) { did.rel = true; out = withRel; }
-    }
-
+    if (picks.length) out = upsertRelated(out, picks);
     // After related, so the strip can anchor above it on first injection.
     const ctx = seriesFor(meta, siblings, collections);
-    if (ctx) {
-      const withSeries = upsertSeries(out, ctx);
-      if (withSeries !== out) { did.series = true; out = withSeries; }
-    }
+    if (ctx) out = upsertSeries(out, ctx);
   }
 
   // Front matter last, because it's the one concern that round-trips the
@@ -271,8 +301,10 @@ export function applyChrome(html, { key, meta, candidates, siblings = [], collec
   // byline to give.
   if (READABLE.test(key)) {
     const fm = applyFrontMatter(out, meta);
-    if (fm.changed && fm.html !== out) { did.fm = true; out = fm.html; }
+    if (fm.changed) out = fm.html;
   }
 
-  return { html: out, did };
+  // The report parses both documents, so it is built only when read: the
+  // served route takes the HTML alone.
+  return { html: out, get did() { return changedConcerns(html, out); } };
 }

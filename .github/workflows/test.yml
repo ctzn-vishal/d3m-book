@@ -1,0 +1,53 @@
+# Offline checks for the code that rewrites bucket HTML (`applyChrome` and the
+# builders it calls): the chrome-block unit tests, the applyChrome oracle, and
+# a type check (Vitest strips types from the oracle file without checking them).
+# No secrets.
+#
+# The oracle draws new random inputs on every run. A failure prints a replay
+# line; run it locally with that seed to reproduce.
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'lib/**'
+      - 'oracles/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/test.yml'
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'lib/**'
+      - 'oracles/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'vitest.config.ts'
+      - '.github/workflows/test.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # pnpm version comes from package.json's `packageManager`.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test:chrome
+      - run: pnpm test:oracles
