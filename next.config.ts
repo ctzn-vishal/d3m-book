@@ -45,6 +45,19 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'vishal.t3.tigrisfiles.io' },
       { protocol: 'https', hostname: 'content.vishalsingh.org' },
     ],
+    // Every (image, width) pair is one billed transformation, and crawlers
+    // fetch every srcset candidate. Six widths instead of the default fifteen,
+    // each kept for 31 days instead of 4 hours. An image replaced at an
+    // unchanged path can stay stale that long: clear it with
+    // `vercel cache invalidate --srcimg <path>`.
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [256, 384],
+    minimumCacheTTL: 2678400,
+  },
+  // public/favicon.ico: clients that ignore <link rel="icon"> ask for this path
+  // by default, and without the file it fell through to app/[slug] as a 404 page.
+  async headers() {
+    return [{ source: '/favicon.ico', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] }];
   },
   // Consolidation pass (Medium): every article moved to a gapless, suffix-free
   // chNN-keyword slug. Each old path 301s to its new home so inbound/indexed
