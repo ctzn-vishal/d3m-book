@@ -14,6 +14,12 @@
 export const CONTENT_BUCKET = process.env.TIGRIS_CONTENT_BUCKET || 'vishal';
 
 /**
+ * Private bucket for copies only the pipeline reads (`pnpm backup-content`).
+ * Anonymous reads are refused. Override with TIGRIS_BACKUP_BUCKET.
+ */
+export const BACKUP_BUCKET = process.env.TIGRIS_BACKUP_BUCKET || 'vishal-private';
+
+/**
  * Sub-folders under articles/ that also hold data stories. Files at
  * articles/<sub>/<slug>.html are ingested with id = <slug> (flat id space —
  * rebuild-manifest guards collisions), served from their real key, thumbnails
